@@ -1,0 +1,241 @@
+---
+title: "Data Analysis Report"
+author: "Data Analysis Sample Project"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+    highlight-style: github
+  pdf:
+    toc: true
+    number-sections: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Introduction
+
+This report demonstrates a reproducible data analysis workflow using Python and Quarto. We will:
+
+1. Load and inspect customer and order data
+2. Clean column names for consistency
+3. Merge datasets on a common key
+4. Calculate derived metrics
+5. Visualize the data distribution
+6. Export cleaned results
+
+## Setup
+
+```{python}
+#| label: setup
+#| code-summary: "Import libraries"
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import os
+
+# Configure display options
+pd.set_option('display.max_columns', None)
+plt.style.use('seaborn-v0_8-whitegrid')
+
+print("Analysis environment ready")
+```
+
+## Data Loading
+
+We have two datasets:
+
+- **dataset_part1.csv**: Customer information (ID, name, email, join date)
+- **dataset_part2.csv**: Order information (order ID, customer ID, amount, date)
+
+```{python}
+#| label: load-data
+#| code-summary: "Load CSV files"
+
+# Load datasets
+df_customers = pd.read_csv('data/dataset_part1.csv')
+df_orders = pd.read_csv('data/dataset_part2.csv')
+
+print(f"Customers: {df_customers.shape[0]} records")
+print(f"Orders: {df_orders.shape[0]} records")
+```
+
+### Customer Data Preview
+
+```{python}
+#| label: preview-customers
+
+df_customers.head()
+```
+
+### Order Data Preview
+
+```{python}
+#| label: preview-orders
+
+df_orders.head()
+```
+
+## Data Cleaning
+
+Standardize column names to lowercase with underscores for easier manipulation.
+
+```{python}
+#| label: clean-columns
+#| code-summary: "Clean column names"
+
+def clean_column_names(df):
+    """Standardize column names: lowercase with underscores."""
+    df.columns = (
+        df.columns
+        .str.strip()
+        .str.lower()
+        .str.replace(' ', '_', regex=False)
+    )
+    return df
+
+# Apply cleaning
+df_customers = clean_column_names(df_customers)
+df_orders = clean_column_names(df_orders)
+
+print(f"Customer columns: {list(df_customers.columns)}")
+print(f"Order columns: {list(df_orders.columns)}")
+```
+
+## Data Merging
+
+Join the datasets on `customer_id` to combine customer information with their orders.
+
+```{python}
+#| label: merge-data
+#| code-summary: "Merge datasets"
+
+df_merged = pd.merge(
+    df_orders,
+    df_customers,
+    on='customer_id',
+    how='left'
+)
+
+print(f"Merged dataset: {df_merged.shape[0]} rows, {df_merged.shape[1]} columns")
+```
+
+```{python}
+#| label: preview-merged
+
+df_merged.head(10)
+```
+
+## Feature Engineering
+
+Add a `total_with_tax` column applying a 10% tax rate.
+
+```{python}
+#| label: calculate-tax
+#| code-summary: "Calculate total with tax"
+
+TAX_RATE = 0.10
+
+df_merged['total_with_tax'] = (df_merged['order_amount'] * (1 + TAX_RATE)).round(2)
+
+df_merged[['order_id', 'customer_name', 'order_amount', 'total_with_tax']].head()
+```
+
+## Summary Statistics
+
+```{python}
+#| label: summary-stats
+#| code-summary: "Calculate summary statistics"
+
+df_merged[['order_amount', 'total_with_tax']].describe()
+```
+
+### Orders by Customer
+
+```{python}
+#| label: customer-summary
+
+customer_summary = df_merged.groupby('customer_name').agg({
+    'order_id': 'count',
+    'order_amount': 'sum',
+    'total_with_tax': 'sum'
+}).rename(columns={
+    'order_id': 'num_orders',
+    'order_amount': 'total_spent',
+    'total_with_tax': 'total_with_tax'
+}).sort_values('total_spent', ascending=False)
+
+customer_summary
+```
+
+## Visualization
+
+### Order Amount Distribution
+
+```{python}
+#| label: fig-histogram
+#| fig-cap: "Distribution of Order Amounts"
+#| code-summary: "Create histogram"
+
+fig, ax = plt.subplots(figsize=(10, 6))
+
+ax.hist(
+    df_merged['order_amount'],
+    bins=10,
+    color='steelblue',
+    edgecolor='white',
+    alpha=0.8
+)
+
+ax.set_xlabel('Order Amount ($)', fontsize=12)
+ax.set_ylabel('Frequency', fontsize=12)
+ax.set_title('Distribution of Order Amounts', fontsize=14, fontweight='bold')
+
+# Add mean line
+mean_amount = df_merged['order_amount'].mean()
+ax.axvline(mean_amount, color='red', linestyle='--', linewidth=2,
+           label=f'Mean: ${mean_amount:.2f}')
+ax.legend()
+
+plt.tight_layout()
+plt.show()
+```
+
+**Key Statistics:**
+
+- Mean order amount: $`{python} f"{df_merged['order_amount'].mean():.2f}"`
+- Median order amount: $`{python} f"{df_merged['order_amount'].median():.2f}"`
+- Total orders: `{python} len(df_merged)`
+
+## Export Results
+
+```{python}
+#| label: export-data
+#| code-summary: "Export cleaned data"
+
+os.makedirs('output', exist_ok=True)
+output_file = 'output/cleaned_output.csv'
+
+df_merged.to_csv(output_file, index=False)
+
+print(f"Exported {len(df_merged)} rows to {output_file}")
+```
+
+## Conclusion
+
+This analysis demonstrated a complete data workflow:
+
+1. **Loaded** customer and order data from CSV files
+2. **Cleaned** column names for consistency
+3. **Merged** datasets on customer ID
+4. **Calculated** tax-inclusive totals
+5. **Visualized** order amount distribution
+6. **Exported** cleaned data for further use
+
+The workflow is fully reproducible using the provided Conda environment or pip requirements.
