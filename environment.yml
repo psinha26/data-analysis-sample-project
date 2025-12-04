@@ -1,0 +1,32 @@
+# Conda environment specification for Data Analysis Sample Project
+# Create with: conda env create -f environment.yml
+# Activate with: conda activate data-analysis-env
+
+name: data-analysis-env
+
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  # Python version
+  - python=3.11
+
+  # Core data manipulation
+  - pandas>=2.0.0
+  - numpy>=1.24.0
+
+  # Visualization
+  - matplotlib>=3.7.0
+
+  # Jupyter notebook support
+  - jupyter>=1.0.0
+  - notebook>=7.0.0
+  - ipykernel>=6.0.0
+
+  # Quarto support (optional - install Quarto CLI separately)
+  # https://quarto.org/docs/get-started/
+
+  # pip dependencies (if any)
+  # - pip:
+  #   - some-pip-package
